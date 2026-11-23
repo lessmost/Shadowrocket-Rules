@@ -67,7 +67,8 @@ class BuildMihomoConfigTest < TestCase
   def test_default_policy_is_listed_first
     assert_equal "PROXY", @groups["🚀 节点选择"]["proxies"].first
     assert_equal "PROXY", @groups["📧 邮件服务"]["proxies"].first
-    assert_equal "🇺🇸 美国节点", @groups["🤖 AI 服务"]["proxies"].first
+    assert_equal "🇸🇬 新加坡节点", @groups["🤖 AI 服务"]["proxies"].first
+    assert_equal "🇸🇬 新加坡节点", @groups["🔍 谷歌服务"]["proxies"].first
     assert_equal "DIRECT", @groups["🏦 香港银行"]["proxies"].first
   end
 

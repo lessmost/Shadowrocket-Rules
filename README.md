@@ -8,8 +8,8 @@
 |------|----------|----------|
 | 🧱 DNS 防泄露 | REJECT | 节点选择、DIRECT |
 | 📧 邮件服务 | 常见邮件端点 PROXY；Fastmail IMAP/SMTP DIRECT | DIRECT、节点选择、日本节点、香港节点 |
-| 🔍 谷歌服务 | 🇯🇵 日本节点 | 🇭🇰 香港节点、节点选择、PROXY、DIRECT |
-| 🤖 AI 服务 | 🇸🇬 新加坡节点 | 节点选择、PROXY、DIRECT |
+| 🔍 谷歌服务 | 🇸🇬 新加坡节点 | 🇯🇵 日本节点、🇭🇰 香港节点、节点选择、PROXY、DIRECT |
+| 🤖 AI 服务 | 🇸🇬 新加坡节点 | 🇺🇸 美国节点、节点选择、PROXY、DIRECT |
 | 🍎 苹果推送 | 🚀 节点选择 | PROXY、DIRECT |
 | 🍏 苹果服务 | DIRECT | 节点选择、PROXY |
 | 🏦 汇丰香港 | 🇭🇰 香港节点 | DIRECT、节点选择、PROXY |
@@ -73,7 +73,7 @@ ruby scripts/test_build_mihomo_config.rb     # 运行转换测试
 |--------|------|----------|
 | 1 | 🧱 DNS 防泄露（HTTPDNS） | REJECT |
 | 2 | 📧 邮件服务（Fastmail IMAP / SMTP 优先 DIRECT；其他 IMAP / POP3 / SMTP） | 其他邮件端点 PROXY，可切换 DIRECT 或地区节点 |
-| 3 | 🔍 谷歌服务（含 Gemini） | 日本节点，可手动切香港节点 |
+| 3 | 🔍 谷歌服务（含 Gemini、Antigravity） | 新加坡节点，可手动切日本或香港节点 |
 | 4 | 🤖 AI 服务（ChatGPT、Claude 等） | 新加坡节点 |
 | 5 | 📹 油管视频（含 YouTube 翻译 API） | 节点选择 |
 | 6 | 🔒 哔哩哔哩 | DIRECT |
@@ -127,7 +127,7 @@ ruby scripts/test_build_mihomo_config.rb     # 运行转换测试
    - 其他香港银行默认直连，减少代理 IP 变化带来的风控风险
    - 美国运通因不同地区共用主域名，不纳入自动分流
 - Google AI 相关规则已并入 `Google.list`
-- `🔍 谷歌服务` 默认走日本节点，同时提供香港节点作为手动可选分区，便于在不同网络环境下切换。
+- `🔍 谷歌服务` 和 `🤖 AI 服务` 默认使用新加坡节点。
 - 新增 `ApplePush.list`
    - 将 Apple Push Notification service 相关域名优先归入 `🍎 苹果推送`
    - 改善 X、Telegram 等 App 在部分网络环境下无法及时收到推送的问题。

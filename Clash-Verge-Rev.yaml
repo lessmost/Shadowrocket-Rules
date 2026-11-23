@@ -106,6 +106,7 @@ proxy-groups:
 - name: "🤖 AI 服务"
   type: select
   proxies:
+  - "🇸🇬 新加坡节点"
   - "🇺🇸 美国节点"
   - "🚀 节点选择"
   - PROXY
@@ -121,6 +122,7 @@ proxy-groups:
 - name: "🔍 谷歌服务"
   type: select
   proxies:
+  - "🇸🇬 新加坡节点"
   - "🇯🇵 日本节点"
   - "🇭🇰 香港节点"
   - "🚀 节点选择"
