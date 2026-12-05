@@ -254,6 +254,13 @@ dns:
   - "+.szbdyd.com"
   - "+.ourdvsss.com"
   - httpdns.bilivideo.com
+  - dns.weixin.qq.com
+  - dns.weixin.qq.com.cn
+  - multimedia.nt.qq.com.cn
+  - qpic.cn
+  - "+.qpic.cn"
+  - qlogo.cn
+  - "+.qlogo.cn"
   - "+._dns-sd._udp.0.55.211.10.in-addr.arpa"
   - "+._dns-sd._udp.0.97.168.192.in-addr.arpa"
   - "+._dns-sd._udp.0.129.37.10.in-addr.arpa"
@@ -522,6 +529,14 @@ rules:
 - DOMAIN-SUFFIX,szbdyd.com,DIRECT
 - DOMAIN-SUFFIX,ourdvsss.com,DIRECT
 - DOMAIN,httpdns.bilivideo.com,DIRECT
+- "DOMAIN,dns.weixin.qq.com.cn,🔒 国内服务"
+- "DOMAIN,dns.weixin.qq.com,🔒 国内服务"
+- "DOMAIN,multimedia.nt.qq.com.cn,🔒 国内服务"
+- "DOMAIN-SUFFIX,qlogo.cn,🔒 国内服务"
+- "DOMAIN-SUFFIX,qpic.cn,🔒 国内服务"
+- "DOMAIN-SUFFIX,weixin.com,🔒 国内服务"
+- "IP-CIDR,119.29.29.98/31,🔒 国内服务,no-resolve"
+- DOMAIN,dm.wo.com.cn,REJECT
 - "DOMAIN-SUFFIX,local,🏠 私有网络"
 - "DOMAIN-SUFFIX,in-addr.arpa,🏠 私有网络"
 - "DOMAIN-SUFFIX,ip6.arpa,🏠 私有网络"

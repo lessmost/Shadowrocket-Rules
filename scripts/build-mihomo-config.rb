@@ -197,6 +197,8 @@ module MihomoConfig
   end
 
   def dns(general, hosts, fake_ip_filter)
+    # Real IP answers still follow routing rules and the configured DNS upstreams.
+    fake_ip_filter.concat(list(general["always-real-ip"]).map { |domain| mihomo_domain(domain) })
     policy = {}
     hosts.each do |domain, value|
       next unless value.start_with?("server:")

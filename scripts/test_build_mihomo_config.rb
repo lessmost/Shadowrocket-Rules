@@ -104,6 +104,37 @@ class BuildMihomoConfigTest < TestCase
     assert_includes @config.dig("dns", "fake-ip-filter"), "+.icloud.com"
   end
 
+  def test_always_real_ip_preserves_routing_and_dns_upstreams
+    source = <<~CONF
+      [General]
+      dns-server = https://cloudflare-dns.com/dns-query#proxy
+      skip-proxy = captive.apple.com
+      always-real-ip = dns.weixin.qq.com,*.qpic.cn,dns.weixin.qq.com,*.qpic.cn,captive.apple.com
+      [Proxy Group]
+      🤖 AI 服务 = select,PROXY,DIRECT
+      [Rule]
+      DOMAIN,dns.weixin.qq.com,🤖 AI 服务
+      DOMAIN-SUFFIX,qpic.cn,🤖 AI 服务
+      FINAL,🤖 AI 服务
+      [Host]
+      *.icloud.com = server:system
+    CONF
+    config = YAML.safe_load(MihomoConfig.build(source))
+    filter = config.dig("dns", "fake-ip-filter")
+    %w[dns.weixin.qq.com +.qpic.cn captive.apple.com +.icloud.com].each do |domain|
+      assert_equal 1, filter.count(domain)
+    end
+    assert_includes config["rules"], "DOMAIN,dns.weixin.qq.com,🤖 AI 服务"
+    assert_includes config["rules"], "DOMAIN-SUFFIX,qpic.cn,🤖 AI 服务"
+    refute config["rules"].any? { |rule| rule.end_with?(",DIRECT") && rule.match?(/weixin|qpic/) }
+    assert_equal ["https://cloudflare-dns.com/dns-query#PROXY"], config.dig("dns", "nameserver")
+    policy = config.dig("dns", "nameserver-policy")
+    refute policy.key?("dns.weixin.qq.com")
+    refute policy.key?("+.qpic.cn")
+    assert_equal "system", policy["+.icloud.com"]
+    assert_empty MihomoConfig.problems(MihomoConfig.build(source))
+  end
+
   def test_blackmatrix_sets_use_the_clash_format
     china = @config.dig("rule-providers", "china-domain")
     assert_equal "https://raw.githubusercontent.com/blackmatrix7/ios_rule_script/master/rule/Clash/China/China_Domain.yaml", china["url"]
@@ -138,8 +169,8 @@ class BuildMihomoConfigTest < TestCase
     assert_match(/\Ainvalid YAML: /, MihomoConfig.problems("rules: [unclosed\n").first)
   end
 
-  def ai_rules_match_domain?(domain)
-    File.foreach(File.join(ROOT, "AI.list")).any? do |line|
+  def rule_list_matches_domain?(filename, domain)
+    File.foreach(File.join(ROOT, filename)).any? do |line|
       type, value = line.strip.split(",")
       case type
       when "DOMAIN" then domain == value
@@ -162,7 +193,7 @@ class BuildMihomoConfigTest < TestCase
       d1.awsstatic.com example.auth.us-east-1.amazoncognito.com
       amazonwebservices.com us-east-1.signin.aws
     ].each do |domain|
-      assert ai_rules_match_domain?(domain), "#{domain} should match AI rules"
+      assert rule_list_matches_domain?("AI.list", domain), "#{domain} should match AI rules"
     end
   end
 
@@ -171,7 +202,7 @@ class BuildMihomoConfigTest < TestCase
       amazon.com www.amazon.com amazon.co.jp d111111abcdef8.cloudfront.net
       notkiro.dev kiro.dev.example.com notamazonaws.com amazonaws.com.example.com
     ].each do |domain|
-      refute ai_rules_match_domain?(domain), "#{domain} should not match AI rules"
+      refute rule_list_matches_domain?("AI.list", domain), "#{domain} should not match AI rules"
     end
   end
 
@@ -184,6 +215,100 @@ class BuildMihomoConfigTest < TestCase
       ai_index = rules.index("RULE-SET,ai,🤖 AI 服务")
       global_index = rules.index("RULE-SET,global,🌍 非中国")
       assert ai_index && global_index && ai_index < global_index, "#{filename}: AI must precede Global"
+    end
+  end
+
+  def test_datadog_intake_and_grok_match_ai_rules
+    %w[http-intake.logs.us5.datadoghq.com grok.com api.x.ai].each do |domain|
+      assert rule_list_matches_domain?("AI.list", domain), "#{domain} should match AI rules"
+    end
+    %w[http-intake.logs.us3.datadoghq.com http-intake.logs.us5.datadoghq.com.example.com].each do |domain|
+      refute rule_list_matches_domain?("AI.list", domain), "#{domain} should not match AI rules"
+    end
+  end
+
+  def test_tiger_brokers_supplements_match_domains_and_subdomains
+    %w[tigerbrokers.com.hk skytigris.com itigergrowtha.com tigrdw.com].each do |domain|
+      assert rule_list_matches_domain?("HK_Broker.list", domain), "missing Tiger domain #{domain}"
+      assert rule_list_matches_domain?("HK_Broker.list", "api.#{domain}"), "missing Tiger subdomain #{domain}"
+      refute rule_list_matches_domain?("HK_Broker.list", "not#{domain}"), "overmatched not#{domain}"
+      refute rule_list_matches_domain?("HK_Broker.list", "#{domain}.example.com"), "overmatched #{domain}.example.com"
+    end
+  end
+
+  def test_every_variant_routes_wechat_before_remote_rules_and_uses_real_ips
+    %w[Shadowrocket.conf Shadowrocket-no-hijack-dns.conf Shadowrocket-alidns.conf].each do |filename|
+      config = YAML.safe_load(MihomoConfig.build(File.read(File.join(ROOT, filename))))
+      rules = config["rules"]
+      first_remote = rules.index { |rule| rule.start_with?("RULE-SET,") }
+      [
+        "DOMAIN,dns.weixin.qq.com.cn,🔒 国内服务",
+        "DOMAIN,dns.weixin.qq.com,🔒 国内服务",
+        "DOMAIN,multimedia.nt.qq.com.cn,🔒 国内服务",
+        "DOMAIN-SUFFIX,qlogo.cn,🔒 国内服务",
+        "DOMAIN-SUFFIX,qpic.cn,🔒 国内服务",
+        "DOMAIN-SUFFIX,weixin.com,🔒 国内服务",
+        "IP-CIDR,119.29.29.98/31,🔒 国内服务,no-resolve"
+      ].each do |rule|
+        index = rules.index(rule)
+        assert index && index < first_remote, "#{filename}: #{rule} must precede remote rules"
+      end
+      %w[
+        localhost +.local +.in-addr.arpa +.ip6.arpa localhost.weixin.qq.com
+        dns.weixin.qq.com dns.weixin.qq.com.cn multimedia.nt.qq.com.cn
+        qpic.cn +.qpic.cn qlogo.cn +.qlogo.cn
+      ].each do |domain|
+        assert_includes config.dig("dns", "fake-ip-filter"), domain
+      end
+      assert_empty MihomoConfig.problems(MihomoConfig.build(File.read(File.join(ROOT, filename))))
+    end
+  end
+
+  def test_every_variant_rejects_only_the_selected_unicom_host_before_rule_sets
+    %w[Shadowrocket.conf Shadowrocket-no-hijack-dns.conf Shadowrocket-alidns.conf].each do |filename|
+      config = YAML.safe_load(MihomoConfig.build(File.read(File.join(ROOT, filename))))
+      rules = config["rules"]
+      index = rules.index("DOMAIN,dm.wo.com.cn,REJECT")
+      first_remote = rules.index { |rule| rule.start_with?("RULE-SET,") }
+      assert index && index < first_remote, "#{filename}: Unicom host must be rejected before remote rules"
+      refute rules.include?("DOMAIN-SUFFIX,wo.com.cn,REJECT")
+      refute rules.include?("DOMAIN-SUFFIX,dm.wo.com.cn,REJECT")
+    end
+  end
+
+  def test_variants_share_rules_groups_and_real_ip_settings
+    expected = MihomoConfig.sections(SOURCE)
+    %w[Shadowrocket-no-hijack-dns.conf Shadowrocket-alidns.conf].each do |filename|
+      source = MihomoConfig.sections(File.read(File.join(ROOT, filename)))
+      ["Rule", "Proxy Group"].each do |section|
+        assert_equal expected[section], source[section]
+      end
+      assert_equal MihomoConfig.key_values(expected["General"])["always-real-ip"],
+                   MihomoConfig.key_values(source["General"])["always-real-ip"]
+    end
+  end
+
+  def test_every_variant_preserves_its_dns_behavior_and_fork_policies
+    %w[Shadowrocket.conf Shadowrocket-no-hijack-dns.conf Shadowrocket-alidns.conf].each do |filename|
+      text = File.read(File.join(ROOT, filename))
+      general = MihomoConfig.key_values(MihomoConfig.sections(text)["General"])
+      config = YAML.safe_load(MihomoConfig.build(text))
+      assert_equal "https://raw.githubusercontent.com/lessmost/Shadowrocket-Rules/refs/heads/main/#{filename}", general["update-url"]
+      if filename == "Shadowrocket-alidns.conf"
+        assert_equal ["223.5.5.5", "223.6.6.6"], config.dig("dns", "nameserver")
+        assert_equal "1.1.1.1", config.dig("dns", "nameserver-policy", "+.google.com")
+      else
+        assert_equal ["https://cloudflare-dns.com/dns-query#PROXY", "https://dns.google/dns-query#PROXY"], config.dig("dns", "nameserver")
+      end
+      assert_equal filename != "Shadowrocket-no-hijack-dns.conf", general.key?("hijack-dns")
+      groups = config["proxy-groups"].to_h { |group| [group["name"], group] }
+      assert_equal "🇸🇬 新加坡节点", groups["🤖 AI 服务"]["proxies"].first
+      assert_equal "🇸🇬 新加坡节点", groups["🔍 谷歌服务"]["proxies"].first
+      assert_equal "🇭🇰 香港节点", groups["🏦 汇丰香港"]["proxies"].first
+      assert_includes config["rules"], "DOMAIN,imap.fastmail.com,DIRECT"
+      assert_includes config["rules"], "DOMAIN,smtp.fastmail.com,DIRECT"
+      assert_includes config["rules"], "DOMAIN-SUFFIX,bilibili.com,DIRECT"
+      assert_includes config.dig("dns", "fake-ip-filter"), "+.bilibili.com"
     end
   end
 

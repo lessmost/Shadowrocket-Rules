@@ -102,6 +102,19 @@ ruby scripts/test_build_mihomo_config.rb     # 运行转换测试
 - `HK_Broker.list` 补充富途 / moomoo / 长桥 / 老虎 / 雪盈 / 盈透 / TradeUP / Schwab 证券域名及交易 IP 段
 - `HSBC_HK.list` 与 `HK_Banks_Direct.list` 收录香港银行网站及 App 服务域名
 
+## 上游选择性同步（2026-12-05）
+
+已同步 [LingJingMaster/Shadowrocket-Rules](https://github.com/LingJingMaster/Shadowrocket-Rules) 的以下改动：
+
+- 微信连接优化（`aa772bb`、`8b51c77`）：前置微信 DNS、多媒体、头像、图片及 `weixin.com` 的国内分流，补充 `119.29.29.98/31`，使用 `always-real-ip` 避免相关域名返回 fake-IP。
+- 老虎证券域名（`f6b1652`）：补充 `tigerbrokers.com.hk`、`skytigris.com`、`itigergrowtha.com`、`tigrdw.com`。
+- AI 日志端点（`099ff98`）：将 `http-intake.logs.us5.datadoghq.com` 加入 `AI.list`，跟随 AI 分组出口。
+- 精确拦截（`091d94e`）：在远程规则集之前拒绝 `dm.wo.com.cn`。
+
+微信和拦截规则同时应用于 `Shadowrocket.conf`、`Shadowrocket-no-hijack-dns.conf`、`Shadowrocket-alidns.conf`，保留各自的 DNS 和劫持设置。Mihomo 转换器将 `always-real-ip` 转为 `dns.fake-ip-filter`；这些排除项仍按分流规则和原有 DNS 配置处理，不会额外强制直连或改用系统 DNS。
+
+保留本分支的 Google / AI 新加坡默认出口、Kiro / AWS 和 Grok AI 分流、Fastmail 直连、Bilibili 优化及汇丰香港节点策略。Apple Intelligence、WebRTC、`xet.tech` 和 Grok S3 直连等上游策略尚未纳入本次同步。除 `AI.list` 外，Apple、券商等规则集仍按配置中的上游链接更新；本地列表的同步不会固定这些远程规则集的版本。
+
 ## 当前重点
 
 - 优化 DNS 防泄露

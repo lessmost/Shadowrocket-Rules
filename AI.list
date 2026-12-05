@@ -30,6 +30,7 @@ DOMAIN-SUFFIX,claudeusercontent.com
 DOMAIN-SUFFIX,claudemcpclient.com
 DOMAIN-KEYWORD,claude
 DOMAIN-KEYWORD,anthropic
+DOMAIN,http-intake.logs.us5.datadoghq.com
 
 # > Kiro / AWS (including sign-in, API and static assets)
 DOMAIN-SUFFIX,kiro.dev
