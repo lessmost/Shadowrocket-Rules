@@ -364,7 +364,7 @@ rule-providers:
     format: text
   ai:
     type: http
-    url: https://raw.githubusercontent.com/LingJingMaster/Shadowrocket-Rules/refs/heads/main/AI.list
+    url: https://raw.githubusercontent.com/lessmost/Shadowrocket-Rules/refs/heads/main/AI.list
     path: "./rules/ai.list"
     interval: 86400
     behavior: classical

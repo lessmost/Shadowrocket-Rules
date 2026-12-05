@@ -31,6 +31,22 @@ DOMAIN-SUFFIX,claudemcpclient.com
 DOMAIN-KEYWORD,claude
 DOMAIN-KEYWORD,anthropic
 
+# > Kiro / AWS (including sign-in, API and static assets)
+DOMAIN-SUFFIX,kiro.dev
+DOMAIN-SUFFIX,aws.amazon.com
+DOMAIN-SUFFIX,aws.amazon.com.cn
+DOMAIN-SUFFIX,amazonaws.com
+DOMAIN-SUFFIX,amazonaws.com.cn
+DOMAIN-SUFFIX,amazonaws.cn
+DOMAIN-SUFFIX,api.aws
+DOMAIN-SUFFIX,aws.com
+DOMAIN-SUFFIX,aws.dev
+DOMAIN-SUFFIX,awsapps.com
+DOMAIN-SUFFIX,awsstatic.com
+DOMAIN-SUFFIX,amazoncognito.com
+DOMAIN-SUFFIX,amazonwebservices.com
+DOMAIN-SUFFIX,signin.aws
+
 # > Microsoft Copilot
 DOMAIN,copilot.microsoft.com
 DOMAIN,sydney.bing.com

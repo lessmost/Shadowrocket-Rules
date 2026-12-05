@@ -74,7 +74,7 @@ ruby scripts/test_build_mihomo_config.rb     # 运行转换测试
 | 1 | 🧱 DNS 防泄露（HTTPDNS） | REJECT |
 | 2 | 📧 邮件服务（Fastmail IMAP / SMTP 优先 DIRECT；其他 IMAP / POP3 / SMTP） | 其他邮件端点 PROXY，可切换 DIRECT 或地区节点 |
 | 3 | 🔍 谷歌服务（含 Gemini、Antigravity） | 新加坡节点，可手动切日本或香港节点 |
-| 4 | 🤖 AI 服务（ChatGPT、Claude 等） | 新加坡节点 |
+| 4 | 🤖 AI 服务（ChatGPT、Claude、Kiro、AWS 等） | 新加坡节点 |
 | 5 | 📹 油管视频（含 YouTube 翻译 API） | 节点选择 |
 | 6 | 🔒 哔哩哔哩 | DIRECT |
 | 7 | 🏠 私有网络 / 局域网 | DIRECT |
@@ -95,6 +95,7 @@ ruby scripts/test_build_mihomo_config.rb     # 运行转换测试
 
 - [blackmatrix7/ios_rule_script](https://github.com/blackmatrix7/ios_rule_script) — 主要规则集
 - [iab0x00/ProxyRules](https://github.com/iab0x00/ProxyRules) — AI 服务补充规则
+- 三个主配置从本仓库加载 `AI.list`，将 Kiro 与 AWS 控制台、登录、API（含中国区）及静态资源域名归入 `🤖 AI 服务`，默认走新加坡节点；不将整个 Amazon 电商或 CloudFront CDN 纳入 AI 分组
 - `Mail.list` 收录 Apple、Gmail、Outlook、Yahoo、Yandex 的邮件协议端点
 - 三个主配置将 `imap.fastmail.com` 与 `smtp.fastmail.com` 优先设为 DIRECT，供邮件客户端直连 Fastmail
 - `Apple.list` 基于 blackmatrix7 Apple 规则，并配套加载 `Apple_Domain.list`，补充 iCloud Photos / Apple CDN 直连域名

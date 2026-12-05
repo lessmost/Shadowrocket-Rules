@@ -138,6 +138,55 @@ class BuildMihomoConfigTest < TestCase
     assert_match(/\Ainvalid YAML: /, MihomoConfig.problems("rules: [unclosed\n").first)
   end
 
+  def ai_rules_match_domain?(domain)
+    File.foreach(File.join(ROOT, "AI.list")).any? do |line|
+      type, value = line.strip.split(",")
+      case type
+      when "DOMAIN" then domain == value
+      when "DOMAIN-SUFFIX" then domain == value || domain.end_with?(".#{value}")
+      when "DOMAIN-KEYWORD" then domain.include?(value)
+      else false
+      end
+    end
+  end
+
+  def test_kiro_and_aws_domains_match_ai_rules
+    %w[
+      kiro.dev prod.us-east-1.auth.desktop.kiro.dev
+      aws.amazon.com console.aws.amazon.com signin.aws.amazon.com
+      aws.amazon.com.cn console.amazonaws.cn signin.amazonaws.cn
+      oidc.us-east-1.amazonaws.com codewhisperer.us-east-1.amazonaws.com
+      bedrock-runtime.us-east-1.amazonaws.com example.s3.amazonaws.com
+      s3.cn-north-1.amazonaws.com.cn ec2.us-east-1.api.aws
+      builder.aws.com view.awsapps.com aws.dev
+      d1.awsstatic.com example.auth.us-east-1.amazoncognito.com
+      amazonwebservices.com us-east-1.signin.aws
+    ].each do |domain|
+      assert ai_rules_match_domain?(domain), "#{domain} should match AI rules"
+    end
+  end
+
+  def test_ai_rules_do_not_capture_amazon_shopping_or_shared_cdn_domains
+    %w[
+      amazon.com www.amazon.com amazon.co.jp d111111abcdef8.cloudfront.net
+      notkiro.dev kiro.dev.example.com notamazonaws.com amazonaws.com.example.com
+    ].each do |domain|
+      refute ai_rules_match_domain?(domain), "#{domain} should not match AI rules"
+    end
+  end
+
+  def test_every_variant_loads_this_repository_ai_rules_before_global_rules
+    %w[Shadowrocket.conf Shadowrocket-no-hijack-dns.conf Shadowrocket-alidns.conf].each do |filename|
+      config = YAML.safe_load(MihomoConfig.build(File.read(File.join(ROOT, filename))))
+      assert_equal "https://raw.githubusercontent.com/lessmost/Shadowrocket-Rules/refs/heads/main/AI.list",
+                   config.dig("rule-providers", "ai", "url")
+      rules = config["rules"]
+      ai_index = rules.index("RULE-SET,ai,🤖 AI 服务")
+      global_index = rules.index("RULE-SET,global,🌍 非中国")
+      assert ai_index && global_index && ai_index < global_index, "#{filename}: AI must precede Global"
+    end
+  end
+
   def test_committed_yaml_is_current
     assert_equal @yaml, File.read(File.join(ROOT, "Clash-Verge-Rev.yaml"))
   end
